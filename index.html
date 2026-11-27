@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة ضريبة القيمة المضافة | أداة مجانية</title>
+<meta name="description" content="أضف ضريبة القيمة المضافة ١٤٪ لأي سعر أو استخرجها من سعر شامل، بأي نسبة تدخلها. مثالي للفواتير والإيصالات. دون إرسال أي بيانات.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tahoma,'Segoe UI',Arial,sans-serif;background:#f1f5f9;color:#1e293b;line-height:1.7;min-height:100vh;display:flex;flex-direction:column}
+header{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;padding:1.6rem 1rem;text-align:center}
+header h1{font-size:1.5rem}
+.tagline{opacity:.92;font-size:.95rem;margin-top:.25rem}
+main{flex:1;width:100%;max-width:560px;margin:0 auto;padding:1rem}
+.card{background:#fff;border-radius:14px;padding:1.25rem;box-shadow:0 1px 4px rgba(15,23,42,.08);margin-bottom:1rem}
+.card h2{font-size:1.1rem;margin-bottom:.4rem;color:#0f766e}
+label{display:block;font-weight:700;margin:.75rem 0 .3rem}
+input,select,textarea{width:100%;padding:.7rem .8rem;border:1.5px solid #cbd5e1;border-radius:10px;font-size:1rem;font-family:inherit;background:#fff;color:#1e293b}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#0f766e;box-shadow:0 0 0 3px rgba(20,184,166,.18)}
+.row{display:flex;gap:.6rem}
+.row>*{flex:1;min-width:0}
+button{display:inline-block;width:100%;padding:.8rem;border:0;border-radius:10px;background:#0f766e;color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer;font-family:inherit;margin-top:1rem}
+button:hover{background:#115e59}
+button.ghost{background:#e2e8f0;color:#1e293b}
+.result{background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:1rem;margin-top:1rem;font-size:1.05rem;word-break:break-word}
+.result b{color:#047857}
+.result.warn{background:#fffbeb;border-color:#fcd34d}
+.result.warn b{color:#b45309}
+.result.bad{background:#fef2f2;border-color:#fca5a5}
+.result.bad b{color:#b91c1c}
+.muted{color:#64748b;font-size:.85rem}
+footer{background:#0f172a;color:#94a3b8;text-align:center;padding:1.2rem 1rem;font-size:.85rem;line-height:1.9}
+footer a{color:#5eead4}
+table{width:100%;border-collapse:collapse;margin-top:.5rem}
+th,td{padding:.5rem;border-bottom:1px solid #e2e8f0;text-align:right;font-size:.95rem}
+.big{font-size:1.6rem;font-weight:800}
+.hidden{display:none}
+.chk{display:flex;align-items:center;gap:.5rem;margin:.3rem 0}
+.chk input{width:auto}
+
+</style>
+</head>
+<body>
+<header>
+<h1>حاسبة ضريبة القيمة المضافة</h1>
+<p class="tagline">السعر قبل وبعد الضريبة في ثانية واحدة</p>
+</header>
+<main>
+<div class="card">
+<h2>احسب الضريبة</h2>
+<div class="row">
+<div>
+<label for="price">السعر (جنيه)</label>
+<input type="number" inputmode="decimal" id="price" min="0" placeholder="مثال: 1000">
+</div>
+<div>
+<label for="rate">نسبة الضريبة ٪</label>
+<input type="number" inputmode="decimal" id="rate" min="0" max="100" value="14">
+</div>
+</div>
+<label for="mode">نوع الحساب</label>
+<select id="mode">
+<option value="add">السعر لا يشمل الضريبة — أضفها</option>
+<option value="extract">السعر شامل الضريبة — استخرجها</option>
+</select>
+<button onclick="calc()">احسب</button>
+<div id="out" class="result hidden"></div>
+</div>
+<div class="card">
+<h2>ملحوظة</h2>
+<p>النسبة القياسية في مصر ١٤٪، لكن بعض السلع والخدمات لها نسب مختلفة أو إعفاءات (وسلع جدول بنسبة ٥٪ مثلًا). تأكد من النسبة الصحيحة لفئتك قبل اعتماد الحساب في فاتورة رسمية.</p>
+</div>
+
+</main>
+<footer>
+<p>تعمل هذه الأداة بالكامل على جهازك، ولا تُحفظ أو تُرسل أي بيانات إلى أي خادم.</p>
+<p>أداة مجانية مفتوحة المصدر · بُنيت بمساعدة أدوات ذكاء اصطناعي · <a href="https://github.com/abood-ayman/vat-calculator-eg">الكود على GitHub</a></p>
+</footer>
+<script>
+window.__jserrors=[];window.addEventListener('error',function(e){window.__jserrors.push(String(e.message))});
+const g = id => document.getElementById(id);
+const num = id => { const v = parseFloat(g(id).value); return isNaN(v) ? 0 : v; };
+const fmt = x => x.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' جنيه';
+
+function addVat(net, rate) {
+  const vat = net * rate / 100;
+  return { net, vat, gross: net + vat };
+}
+function extractVat(gross, rate) {
+  const net = gross / (1 + rate / 100);
+  return { net, vat: gross - net, gross };
+}
+
+function calc() {
+  const price = num('price'), rate = num('rate'), mode = g('mode').value;
+  const el = g('out');
+  el.classList.remove('hidden');
+  if (price <= 0) { el.innerHTML = '<p>أدخل السعر.</p>'; return; }
+  const r = mode === 'add' ? addVat(price, rate) : extractVat(price, rate);
+  let h = '<p class="big">قيمة الضريبة: <b>' + fmt(r.vat) + '</b></p><ul>';
+  h += '<li>السعر الصافي (قبل الضريبة): <b>' + fmt(r.net) + '</b></li>';
+  h += '<li>الضريبة (' + rate.toLocaleString('ar-EG') + '٪): <b>' + fmt(r.vat) + '</b></li>';
+  h += '<li>الإجمالي (شامل الضريبة): <b>' + fmt(r.gross) + '</b></li></ul>';
+  el.innerHTML = h;
+}
+
+window.__test = function () {
+  const a = addVat(1000, 14);
+  const e = extractVat(1140, 14);
+  const ok = Math.abs(a.vat - 140) < 0.001 && Math.abs(a.gross - 1140) < 0.001 &&
+    Math.abs(e.vat - 140) < 0.001 && Math.abs(e.net - 1000) < 0.001;
+  return { pass: ok, details: { a, e } };
+};
+
+window.__demo = function () {
+  g('price').value = 1000; g('rate').value = 14; g('mode').value = 'add';
+  calc();
+};
+
+</script>
+</body>
+</html>
